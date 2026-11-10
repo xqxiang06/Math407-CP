@@ -1,0 +1,8 @@
+# compiled program
+gen
+
+# generated bit files
+*.txt
+
+# macOS clutter
+.DS_Store
