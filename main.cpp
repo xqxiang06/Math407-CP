@@ -23,6 +23,8 @@ int main(int argc, char* argv[])
 
     if (mode == "champ") {
         write_champernowne(num_bits, out);
+    } else if (mode == "primes") {
+        write_copeland(num_bits, out);
     } else {
         std::cerr << "unknown sequence: " << mode << '\n';
         return 1;
