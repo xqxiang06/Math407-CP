@@ -1,8 +1,13 @@
 # compiled program
-gen randtest
+gen
+randtest
+rank_check
 
 # generated bit files
 *.txt
+
+# editor settings
+.vscode/
 
 # macOS clutter
 .DS_Store
