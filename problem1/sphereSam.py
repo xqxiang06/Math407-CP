@@ -44,13 +44,16 @@ def sample_sphere(n, rng):
 
     return x, y, z
 
-rng = np.random.default_rng(407) # ixed seed
-x, y, z = sample_sphere(1000, rng)
+if __name__ == "__main__":
+# Reusable: is true only when run the file directly. 
+# When another file imports it, this block is skipped.
+    rng = np.random.default_rng(407) # fixed seed
+    x, y, z = sample_sphere(1000, rng)
 
-fig = plt.figure(figsize=(6,6))
-ax = fig.add_subplot(projection="3d")
-ax.scatter(x, y, z, s=4)
-ax.set_box_aspect((1, 1, 1))
-ax.set_title("1000 uniform points on the unit sphere")
-plt.savefig("sphere_1000.png", dpi=200)
-plt.show()
+    fig = plt.figure(figsize=(6,6))
+    ax = fig.add_subplot(projection="3d")
+    ax.scatter(x, y, z, s=4)
+    ax.set_box_aspect((1, 1, 1))
+    ax.set_title("1000 uniform points on the unit sphere")
+    plt.savefig("sphere_1000.png", dpi=200)
+    plt.show()

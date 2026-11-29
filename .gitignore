@@ -6,6 +6,9 @@ rank_check
 # generated bit files
 *.txt
 
+# downloaded map data
+problem1/data/
+
 # editor settings
 .vscode/
 
