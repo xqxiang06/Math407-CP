@@ -2,6 +2,10 @@ from pathlib import Path
 
 import numpy as np
 import geopandas as gpd
+import shapely
+
+R_EARTH = 6371.0 # earth radius in km
+SPHERE_AREA = 4 * np.pi * R_EARTH**2
 
 from sphereSam import sample_sphere
 
@@ -37,6 +41,20 @@ def load_continent(world, name):
     ].union_all()
     # merge all countries in Africa together
 
+def estimate_area(region, lat, lon):
+    """
+    Monte Carlo area estimate of a region (km²), 
+    its standard error, and the hit mask.
+    """
+    # Test each point for whether it's inside the polygon, return T/F
+    inside = shapely.contains_xy(region, lon, lat)
+    # fraction of points that hit
+    p_hat = inside.mean()
+    # binomial standard error
+    se = np.sqrt(p_hat * (1 - p_hat) / len(lat))
+        # the estimated area
+    return p_hat * SPHERE_AREA, se * SPHERE_AREA, inside
+
 if __name__ == "__main__":
     # 1. Sample and convert
     rng = np.random.default_rng(407)
@@ -59,6 +77,14 @@ if __name__ == "__main__":
     africa = load_continent(world, "Africa")
     antarctica = load_continent(world, "Antarctica")
 
-    print(f"Africa:     {africa.geom_type}, bounds {np.round(africa.bounds, 1)}")
-    print(f"Antarctica: {antarctica.geom_type}, bounds {np.round(antarctica.bounds, 1)}")
-    
+    # 3. point-in-polygon test & area estimate
+    reference = {"Africa": 30.0e6, "Antarctica": 15.0e6} # km² (hw standard)
+    regions = {"Africa": africa, "Antarctica": antarctica}
+
+    for name, region in regions.items():
+        # precomputes an index of the shape's edges, speed up
+        shapely.prepare(region)
+        area, se, _ = estimate_area(region, lat, lon)
+        rel_err = (area - reference[name]) / reference[name]
+        print(f"{name:<10} {area / 1e6:6.2f} ± {se / 1e6:.2f} million km²   "
+              f"reference {reference[name] / 1e6:.0f}   relative error {rel_err:+.1%}")
