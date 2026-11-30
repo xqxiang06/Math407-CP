@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import numpy as np
+import matplotlib.pyplot as plt
 import geopandas as gpd
 import shapely
 
@@ -55,6 +56,36 @@ def estimate_area(region, lat, lon):
         # the estimated area
     return p_hat * SPHERE_AREA, se * SPHERE_AREA, inside
 
+# map plot of the points colored by hit or miss
+COLORS = {"Africa": "tab:orange", "Antarctica": "tab:blue"}
+
+def plot_hits(world, lat, lon, masks, n_plot=20_000, filename="hits_map.png"):
+    """
+    World map of sampled points, colored by which region (if any) they hit.
+    """
+    lat, lon = lat[:n_plot], lon[:n_plot]
+    masks = {name: m[:n_plot] for name, m in masks.items()}
+
+    miss = np.ones(n_plot, dtype=bool)  # start with "every point missed"
+    for m in masks.values():
+        miss &= ~m                      # remove points that hit this region
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+    ax.scatter(lon[miss], lat[miss], s=0.5, color="lightgray", label="miss")
+    for name, m in masks.items():
+        ax.scatter(lon[m], lat[m], s=0.5, color=COLORS[name], label=name)
+    world.boundary.plot(ax=ax, color="black", linewidth=0.3)
+
+    ax.set_xlim(-180, 180)
+    ax.set_ylim(-90, 90)
+    ax.set_aspect("equal")
+    ax.set_xlabel("longitude (°)")
+    ax.set_ylabel("latitude (°)")
+    ax.set_title(f"{n_plot:,} sampled points, colored by region hit")
+    ax.legend(markerscale=10, loc="lower left")
+    fig.savefig(Path(__file__).parent / filename, dpi=200, bbox_inches="tight")
+    plt.show()
+
 if __name__ == "__main__":
     # 1. Sample and convert
     rng = np.random.default_rng(407)
@@ -78,13 +109,16 @@ if __name__ == "__main__":
     antarctica = load_continent(world, "Antarctica")
 
     # 3. point-in-polygon test & area estimate
-    reference = {"Africa": 30.0e6, "Antarctica": 15.0e6} # km² (hw standard)
+    reference = {"Africa": 30.3e6, "Antarctica": 14.2e6} # km² (standard)
     regions = {"Africa": africa, "Antarctica": antarctica}
 
+    masks = {}
     for name, region in regions.items():
         # precomputes an index of the shape's edges, speed up
         shapely.prepare(region)
-        area, se, _ = estimate_area(region, lat, lon)
+        area, se, masks[name] = estimate_area(region, lat, lon)
         rel_err = (area - reference[name]) / reference[name]
         print(f"{name:<10} {area / 1e6:6.2f} ± {se / 1e6:.2f} million km²   "
               f"reference {reference[name] / 1e6:.0f}   relative error {rel_err:+.1%}")
+    # points should look dense near the equator and sparse toward the poles
+    plot_hits(world, lat, lon, masks)
