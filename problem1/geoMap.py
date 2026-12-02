@@ -10,17 +10,8 @@ SPHERE_AREA = 4 * np.pi * R_EARTH**2
 
 from sphereSam import sample_sphere
 
-'''
-world = gpd.read_file("data/sne_50m_admin_0_countries.zip")
-print(world['CONTINENT'].unique())
-print(world.crs)
-# Output:
-# ['Africa' 'Asia' 'South America' 'Europe' 'Oceania'
-# 'North America' 'Seven seas (open ocean)' 'Antarctica']
-# EPSG:4326 ~ plain longitude/latitude in degrees
-'''
-
 DATA = Path(__file__).parent / "data" / "ne_50m_admin_0_countries.zip"
+SHELVES = Path(__file__).parent / "data" / "ne_50m_antarctic_ice_shelves_polys.zip"
 
 def to_lat_lon(x, y, z):
     '''
@@ -156,8 +147,10 @@ if __name__ == "__main__":
 
     # 2. load the map
     world = gpd.read_file(DATA)
+    shelves = gpd.read_file(SHELVES)
     africa = load_continent(world, "Africa")
-    antarctica = load_continent(world, "Antarctica")
+    antarctica_land = load_continent(world, "Antarctica")
+    antarctica = antarctica_land.union(shelves.union_all())
 
     # 3. point-in-polygon test & area estimate
     reference = {"Africa": 30.3e6, "Antarctica": 14.2e6} # km² (standard)
@@ -171,6 +164,12 @@ if __name__ == "__main__":
         rel_err = (area - reference[name]) / reference[name]
         print(f"{name:<10} {area / 1e6:6.2f} ± {se / 1e6:.2f} million km²   "
               f"reference {reference[name] / 1e6:.0f}   relative error {rel_err:+.1%}")
+
+    # Keep the old version: land-only polygon without the ice shelves
+    shapely.prepare(antarctica_land)
+    area, se, _ = estimate_area(antarctica_land, lat, lon)
+    print(f"(Antarctica, land only: {area / 1e6:.2f} ± {se / 1e6:.2f} million km²)")
+    
     # points should look dense near the equator and sparse toward the poles
     plot_hits(world, lat, lon, masks)
 
