@@ -86,6 +86,57 @@ def plot_hits(world, lat, lon, masks, n_plot=20_000, filename="hits_map.png"):
     fig.savefig(Path(__file__).parent / filename, dpi=200, bbox_inches="tight")
     plt.show()
 
+# Error Analysis: SE = sqrt(p(1-p) / N)
+# rel err = sqrt((1-p) / Np)
+def convergence_study(regions, Ns, reps, rng):
+    """
+    For each N, repeat the area estimate `reps` times.
+    Returns, per region, the mean and std dev of the estimates at each N.
+    """
+    results = {name: {"mean": [], "std": []}
+               for name in regions}
+
+    for N in Ns:
+        estimates = {name: [] for name in regions}
+        for _ in range(reps):
+            # fresh points each repetition
+            lat, lon = to_lat_lon(*sample_sphere(N, rng))
+            for name, region in regions.items():
+                area, _, _ = estimate_area(region, lat, lon)
+                estimates[name].append(area)
+
+        for name in regions:
+            results[name]["mean"].append(np.mean(estimates[name]))
+            results[name]["std"].append(np.std(estimates[name], ddof=1))
+                                        # dividing by n − 1, unbiased
+    return results
+
+def plot_convergence(results, Ns, filename="convergence.png"):
+    """
+    Log-log plot of observed relative error vs N,
+    with the theoretical 1/sqrt(N) line.
+    """
+    Ns = np.array(Ns)
+    fig, ax = plt.subplots(figsize=(7,5))
+
+    for name, r in results.items():
+        mean, std = np.array(r["mean"]), np.array(r["std"])
+        # best estimate of p: the largest N
+        p = mean[-1] / SPHERE_AREA
+        # rel err
+        theory = np.sqrt((1 - p) / (Ns * p))
+
+        ax.loglog(Ns, std / mean, "o", color=COLORS[name], label=f"{name}, observed")
+        ax.loglog(Ns, theory, "--", color=COLORS[name], label=f"{name}, theory")
+
+    ax.set_xlabel("number of points N")
+    ax.set_ylabel("relative error (std / mean)")
+    ax.set_title("Monte Carlo error shrinks like 1/√N")
+    ax.legend()
+    ax.grid(True, which="both", alpha=0.3)
+    fig.savefig(Path(__file__).parent / filename, dpi=200, bbox_inches="tight")
+    plt.show()
+
 if __name__ == "__main__":
     # 1. Sample and convert
     rng = np.random.default_rng(407)
@@ -122,3 +173,16 @@ if __name__ == "__main__":
               f"reference {reference[name] / 1e6:.0f}   relative error {rel_err:+.1%}")
     # points should look dense near the equator and sparse toward the poles
     plot_hits(world, lat, lon, masks)
+
+    # 5. convergence study, error analysis
+    Ns = [1_000, 10_000, 100_000, 1_000_000]
+    results = convergence_study(regions, Ns, reps=10, rng=rng)
+
+    print(f"\n{'N':>9}  {'region':<10} {'mean (M km²)':>12} {'rel. error':>10} {'theory':>8}")
+    for name, r in results.items():
+        p = r["mean"][-1] / SPHERE_AREA
+        for N, mean, std in zip(Ns, r["mean"], r["std"]):
+            theory = np.sqrt((1 - p) / (N * p))
+            print(f"{N:>9,}  {name:<10} {mean / 1e6:>12.2f} {std / mean:>10.2%} {theory:>8.2%}")
+
+    plot_convergence(results, Ns)
