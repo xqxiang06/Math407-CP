@@ -5,6 +5,8 @@ rank_check
 
 # generated bit files
 *.txt
+# ...except the NIST reports
+!problem2/nist_results/*.txt
 
 # downloaded map data
 problem1/data/

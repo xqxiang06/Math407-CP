@@ -8,7 +8,7 @@ int main(int argc, char* argv[])
 {
     if (argc != 4) {
         std::cerr << "usage: " << argv[0]
-                  << "<champ> <num_bits> <output_file>\n";
+                  << " <champ|primes> <num_bits> <output_file>\n";
         return 1;
     }
 

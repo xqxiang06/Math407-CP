@@ -44,10 +44,10 @@ std::vector<bool> sieve(std::uint64_t limit) {
     
     is_prime[0] = is_prime[1] = false;
 
-    for (std::uint16_t p = 2; p*p <= limit; ++p)
+    for (std::uint64_t p = 2; p*p <= limit; ++p)
         if (is_prime[p])
             // If p is prime, mark its multiples as not prime
-            for (std::uint16_t m = p*p; m <= limit; m += p)
+            for (std::uint64_t m = p*p; m <= limit; m += p)
                 is_prime[m] = false;
 
     return is_prime;
