@@ -1,10 +1,18 @@
 # Math 407 Computer Project
 
 USC Math 407 (Probability Theory), Fall 2026.
+Assignment: [CompProj-instruction.pdf](CompProj-instruction.pdf)
 
 ```
 problem1/   Python: uniform sampling on the sphere, Monte Carlo area estimation
 problem2/   C++17: binary sequence generators and randomness tests
+```
+
+## Setup
+
+```bash
+git clone https://github.com/xqxiang06/Math407-CP.git
+cd Math407-CP
 ```
 
 ## Problem 1: Sampling on the sphere
@@ -31,6 +39,11 @@ python geoMap.py       # (b) area estimates, hit map, convergence study
 | `hits_map.png` | sampled points colored by region hit |
 | `convergence.png` | relative error vs. N, showing the 1/√N rate |
 
+<p align="center">
+  <img src="problem1/sphere_1000.png" width="300" alt="1000 uniform points on the unit sphere">
+  <img src="problem1/hits_map.png" width="560" alt="Sample points colored by region hit">
+</p>
+
 ## Problem 2: Randomness tests
 
 **Build:**
@@ -52,7 +65,7 @@ head -c 12500000 /dev/urandom | xxd -b -c 1 | awk '{printf "%s", $2}' > random_1
 ./rank_check     # checks rank_gf2 against hand-worked examples
 ```
 
-**NIST STS 2.1.2** (built separately): `./assess 1000000`, 100 bitstreams, ASCII input.
+**NIST STS 2.1.2** ([download and documentation](https://csrc.nist.gov/projects/random-bit-generation/documentation-and-software); built separately): `./assess 1000000`, 100 bitstreams, ASCII input.
 Summary reports are in `nist_results/`. The frequency and rank p-values from `randtest`
 match NIST's on the same 10⁶-bit stream.
 
